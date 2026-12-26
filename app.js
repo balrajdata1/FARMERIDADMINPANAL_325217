@@ -777,6 +777,7 @@
     });
     if (!list.length) tbody.innerHTML = '<tr><td colspan="13" class="muted">No data</td></tr>';
     tbody.onclick = retailerActions;
+    try { bindRetCheckboxes(); updateBulkCount(); } catch (e) {}
   }
 
 
@@ -1773,6 +1774,78 @@
 
 
 
+  function selectedRetailerIds() {
+    return Array.from(document.querySelectorAll("#retTable .ret-cb:checked"))
+      .map((c) => c.getAttribute("data-id"))
+      .filter(Boolean);
+  }
+  function updateBulkCount() {
+    const n = selectedRetailerIds().length;
+    const el = $("bulkCount");
+    if (el) el.textContent = n ? (n + " selected") : "";
+  }
+  function bindRetCheckboxes() {
+    document.querySelectorAll("#retTable .ret-cb").forEach((cb) => {
+      cb.onchange = updateBulkCount;
+    });
+    const sa = $("retSelectAll");
+    if (sa) {
+      sa.onchange = () => {
+        const on = !!sa.checked;
+        document.querySelectorAll("#retTable .ret-cb").forEach((cb) => { cb.checked = on; });
+        updateBulkCount();
+      };
+    }
+  }
+  // Re-bind after each retailers render
+  const _renderRetailersOrig = renderRetailers;
+  // patch end of renderRetailers via post-hook on tbody assignment path
+  async function bulkPatch(ids, patch, label) {
+    if (!ids.length) return alert("Pehle retailers select karein");
+    if (!confirm((label || "Update") + " — " + ids.length + " retailers?")) return;
+    let ok = 0;
+    for (const id of ids) {
+      try {
+        await fbUpdate("users/" + id, typeof patch === "function" ? patch(id, allUsers[id] || {}) : patch);
+        ok++;
+      } catch (e) { console.warn(id, e); }
+    }
+    toast(ok + " updated");
+    const sa = $("retSelectAll");
+    if (sa) sa.checked = false;
+    await loadAll(true);
+  }
+  if ($("btnBulkAutoOn")) $("btnBulkAutoOn").onclick = () => bulkPatch(selectedRetailerIds(), { autoApprovePayments: true }, "Auto Pay ON");
+  if ($("btnBulkAutoOff")) $("btnBulkAutoOff").onclick = () => bulkPatch(selectedRetailerIds(), { autoApprovePayments: false }, "Auto Pay OFF");
+  if ($("btnBulkRefillOn")) $("btnBulkRefillOn").onclick = () => bulkPatch(selectedRetailerIds(), { walletRefillDisabled: false }, "Wallet Refill ON");
+  if ($("btnBulkRefillOff")) $("btnBulkRefillOff").onclick = () => bulkPatch(selectedRetailerIds(), { walletRefillDisabled: true }, "Wallet Refill OFF");
+  if ($("btnBulkBlock")) $("btnBulkBlock").onclick = () => bulkPatch(selectedRetailerIds(), { status: "blocked" }, "Block");
+  if ($("btnBulkUnblock")) $("btnBulkUnblock").onclick = () => bulkPatch(selectedRetailerIds(), { status: "active" }, "Unblock");
+  if ($("btnBulkFinal")) $("btnBulkFinal").onclick = async () => {
+    const ids = selectedRetailerIds();
+    if (!ids.length) return alert("Pehle retailers select karein");
+    if (!confirm("Final approve " + ids.length + " retailers?")) return;
+    const free = parseInt(prompt("Free tokens each (0 ok)?", "0") || "0", 10) || 0;
+    let ok = 0;
+    for (const id of ids) {
+      try {
+        const u = allUsers[id] || {};
+        if (u.status !== "pending" && u.status !== "temp_approved") continue;
+        const tokens = (u.tokens || 0) + free;
+        const hist = Array.isArray(u.tokenHistory) ? u.tokenHistory.slice() : [];
+        if (free > 0) hist.push({ type: "credit", amount: free, reason: "Final approve bonus", timestamp: Date.now(), balanceAfter: tokens });
+        await fbUpdate("users/" + id, {
+          status: "active",
+          approvedAt: Date.now(),
+          tokens,
+          tokenHistory: hist
+        });
+        ok++;
+      } catch (e) { console.warn(id, e); }
+    }
+    toast("Final approved: " + ok);
+    await loadAll(true);
+  };
   // --- Bulk delete selected retailers ---
   if ($("btnBulkDelete")) $("btnBulkDelete").onclick = async () => {
     const ids = selectedRetailerIds();
@@ -1781,7 +1854,9 @@
     for (const id of ids) {
       try { await fbSet("users/" + id, null); } catch (e) {}
     }
-    alert("Deleted " + ids.length);
+    toast("Deleted " + ids.length);
+    const sa = $("retSelectAll");
+    if (sa) sa.checked = false;
     await loadAll(true);
   };
 

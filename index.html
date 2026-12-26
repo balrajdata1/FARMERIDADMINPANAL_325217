@@ -27,7 +27,7 @@
 .modal-box label{display:block;margin:8px 0 4px;font-size:12px;color:var(--muted)}
 .modal-box input,.modal-box select,textarea{width:100%;box-sizing:border-box}
 .modal-box h3{margin:0 0 8px;font-size:16px}
-#modalAction .modal-box{max-width:560px}
+#modalAction .modal-box{max-width:560px;max-height:min(88vh,760px);overflow:auto;-webkit-overflow-scrolling:touch}
 #modalAction .act-list{max-height:220px}
 .app.sidebar-collapsed .sidebar{width:0;min-width:0;padding:0;overflow:hidden;border:0}
 .app.sidebar-collapsed .main{margin-left:0;width:100%}
@@ -62,7 +62,7 @@ audio#pendingAudio{display:none}
   <audio id="pendingAudio" src="pending-alert.mp3" preload="auto"></audio>
   <button type="button" id="btnMenu" class="menu-fab">☰</button>
   <aside class="sidebar">
-    <div class="sidebar-brand">🌾 Farmer ID <small>Admin v5.2</small></div>
+    <div class="sidebar-brand">🌾 Farmer ID <small>Admin v5.6.1</small></div>
     <nav>
       <button class="nav active" data-tab="dashboard">📊 Dashboard</button>
       <button class="nav" data-tab="retailers">👥 Retailers</button>
