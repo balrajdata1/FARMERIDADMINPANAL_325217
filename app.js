@@ -749,8 +749,10 @@
       const rate = u.tokenCost != null && u.tokenCost !== "" ? u.tokenCost : "def";
       const pill = u.status === "active" ? "pill-ok" : u.status === "blocked" ? "pill-bad" : u.status === "temp_approved" ? "pill-temp" : u.status === "pending" ? "pill-pend" : "pill-pend";
       const tr = document.createElement("tr");
-      if (!(u.totalUsed > 0)) tr.className = "row-never";
-      else if (!(u.tokens > 0)) tr.className = "row-zero";
+      tr.classList.add("ret-row");
+      tr.dataset.uid = uid;
+      if (!(u.totalUsed > 0)) tr.classList.add("row-never");
+      else if (!(u.tokens > 0)) tr.classList.add("row-zero");
       tr.innerHTML = `<td><input type="checkbox" class="ret-cb" data-id="${esc(uid)}"></td>
         <td><b>${esc(u.name)}</b></td><td>${esc(u.mobile)}</td>
         <td class="muted">${esc((u.address || "").slice(0, 24))}</td><td><b>${u.tokens || 0}</b></td><td>${rate}</td>
@@ -780,11 +782,74 @@
     });
     if (!list.length) tbody.innerHTML = '<tr><td colspan="13" class="muted">No data</td></tr>';
     tbody.onclick = retailerActions;
+    tbody.ondblclick = (e) => {
+      if (e.target.closest("input,button,a,.dd")) return;
+      const tr = e.target.closest("tr.ret-row");
+      if (!tr || !tr.dataset.uid) return;
+      openRetailerDetail(tr.dataset.uid);
+    };
     try { bindRetCheckboxes(); updateBulkCount(); } catch (e) {}
   }
 
 
   let _actState = null;
+
+  async function openRetailerDetail(uid) {
+    const u = allUsers[uid];
+    if (!u) return;
+    const body = `
+      <div class="ret-detail-grid">
+        <div><div class="k">Name</div><div class="v">${esc(u.name || "—")}</div></div>
+        <div><div class="k">Mobile</div><div class="v">${esc(u.mobile || "—")}</div></div>
+        <div><div class="k">Email</div><div class="v">${esc(u.email || u.authEmail || "—")}</div></div>
+        <div><div class="k">Status</div><div class="v">${esc(u.status || "—")}</div></div>
+        <div><div class="k">Role</div><div class="v">${esc(roleLabel(u))}</div></div>
+        <div><div class="k">Tokens</div><div class="v">${u.tokens || 0}</div></div>
+        <div><div class="k">Rate</div><div class="v">${u.tokenCost != null && u.tokenCost !== "" ? u.tokenCost : "default"}</div></div>
+        <div><div class="k">Used</div><div class="v">${u.totalUsed || 0}</div></div>
+        <div><div class="k">Distributor</div><div class="v">${esc(distName(u.distributorId) || "—")}</div></div>
+        <div><div class="k">Version</div><div class="v">${esc(u.lastVersion || "—")}</div></div>
+        <div><div class="k">Last seen</div><div class="v">${esc(fmtDate(u.lastSeenAt || u.lastUsed))}</div></div>
+        <div><div class="k">Created</div><div class="v">${esc(fmtDate(u.createdAt))}</div></div>
+        <div style="grid-column:1/-1"><div class="k">Address</div><div class="v">${esc(u.address || "—")}</div></div>
+        <div><div class="k">Auto pay</div><div class="v">${u.autoApprovePayments === false ? "OFF" : "ON"}</div></div>
+        <div><div class="k">Wallet refill</div><div class="v">${u.walletRefillDisabled ? "OFF" : "ON"}</div></div>
+      </div>
+      <div class="ret-actions" id="retDetailActions">
+        <button type="button" class="btn btn-sm" data-a="edit" data-id="${esc(uid)}">Edit</button>
+        <button type="button" class="btn btn-sm" data-a="setRole" data-id="${esc(uid)}">Change Role</button>
+        <button type="button" class="btn btn-sm" data-a="makeDist" data-id="${esc(uid)}">Make Dist</button>
+        <button type="button" class="btn btn-sm btn-primary" data-a="tok" data-id="${esc(uid)}">Credit tokens</button>
+        <button type="button" class="btn btn-sm" data-a="deb" data-id="${esc(uid)}">Debit tokens</button>
+        <button type="button" class="btn btn-sm" data-a="pass" data-id="${esc(uid)}">Show password</button>
+        <button type="button" class="btn btn-sm" data-a="wa" data-id="${esc(uid)}">WA password</button>
+        <button type="button" class="btn btn-sm" data-a="stmt" data-id="${esc(uid)}">Statement</button>
+        <button type="button" class="btn btn-sm" data-a="rate" data-id="${esc(uid)}">Rate</button>
+        <button type="button" class="btn btn-sm" data-a="refill" data-id="${esc(uid)}">${u.walletRefillDisabled ? "Refill ON" : "Refill OFF"}</button>
+        <button type="button" class="btn btn-sm" data-a="autopay" data-id="${esc(uid)}">${u.autoApprovePayments === false ? "Auto Pay ON" : "Auto Pay OFF"}</button>
+        <button type="button" class="btn btn-sm" data-a="block" data-id="${esc(uid)}">${u.status === "blocked" ? "Unblock" : "Block"}</button>
+        ${(u.status === "temp_approved" || u.status === "pending") ? `<button type="button" class="btn btn-sm btn-primary" data-a="final" data-id="${esc(uid)}">Final Approve</button>` : ""}
+        <button type="button" class="btn btn-sm btn-danger" data-a="del" data-id="${esc(uid)}">Delete</button>
+      </div>`;
+    await openActionModal("Retailer details", (u.name || "") + " · " + (u.mobile || ""), body, async () => true);
+    // Wire action buttons to same retailerActions logic
+    const box = $("retDetailActions");
+    if (box) {
+      box.onclick = async (e) => {
+        const b = e.target.closest("button[data-a]");
+        if (!b) return;
+        // close detail first so nested modals work
+        closeActionModal(true);
+        setTimeout(() => {
+          const fake = { target: b, preventDefault() {}, stopPropagation() {} };
+          retailerActions(fake);
+        }, 80);
+      };
+    }
+    // Hide OK or make it Close
+    if ($("btnActOk")) $("btnActOk").textContent = "Close";
+  }
+
   function openActionModal(title, sub, bodyHtml, onOk, afterOpen) {
     _actState = { onOk };
     const m = $("modalAction");
@@ -1527,22 +1592,76 @@
   }
 
 
-  function fillUserFilterSelects() {
-    const opts = ['<option value="">All retailers</option>'];
-    Object.entries(allUsers || {})
+  function retailerFilterOptions() {
+    return Object.entries(allUsers || {})
       .filter(([, u]) => u && u.mobile)
       .sort((a, b) => String(a[1].name || "").localeCompare(String(b[1].name || "")))
-      .forEach(([id, u]) => {
-        const label = (u.name || id) + " · " + (u.mobile || "");
-        opts.push('<option value="' + esc(id) + '">' + esc(label) + "</option>");
-      });
-    const html = opts.join("");
-    ["tokUserFilter", "logUserFilter", "walletUserFilter"].forEach((sid) => {
-      const el = $(sid);
-      if (!el) return;
-      const prev = el.value;
-      el.innerHTML = html;
-      if (prev) el.value = prev;
+      .map(([id, u]) => ({
+        id,
+        name: u.name || id,
+        mobile: String(u.mobile || ""),
+        label: (u.name || id) + " · " + (u.mobile || "")
+      }));
+  }
+  function paintSearchSelect(listId, q) {
+    const list = $(listId);
+    if (!list) return;
+    const query = String(q || "").toLowerCase().trim();
+    const items = retailerFilterOptions().filter((x) => {
+      if (!query) return true;
+      return (x.name + " " + x.mobile + " " + x.id).toLowerCase().includes(query);
+    }).slice(0, 40);
+    let h = '<button type="button" class="ss-item" data-id="">All retailers</button>';
+    if (!items.length && query) h += '<div class="ss-empty">No match</div>';
+    items.forEach((x) => {
+      h += '<button type="button" class="ss-item" data-id="' + esc(x.id) + '"><span>' + esc(x.name) + '</span><small>' + esc(x.mobile) + '</small></button>';
+    });
+    list.innerHTML = h;
+  }
+  function bindSearchSelect(prefix, onChange) {
+    const root = $(prefix + "SS");
+    const hidden = $(prefix + "Filter");
+    const input = $(prefix + "Search");
+    const list = $(prefix + "List");
+    if (!root || !hidden || !input || !list || root._ssBound) return;
+    root._ssBound = true;
+    const open = () => { root.classList.add("open"); paintSearchSelect(prefix + "List", input.value); };
+    const close = () => root.classList.remove("open");
+    input.addEventListener("focus", open);
+    input.addEventListener("click", open);
+    input.addEventListener("input", () => {
+      paintSearchSelect(prefix + "List", input.value);
+      root.classList.add("open");
+    });
+    list.addEventListener("click", (e) => {
+      const b = e.target.closest(".ss-item");
+      if (!b) return;
+      const id = b.getAttribute("data-id") || "";
+      hidden.value = id;
+      if (!id) {
+        input.value = "";
+      } else {
+        const u = allUsers[id] || {};
+        input.value = (u.name || id) + " · " + (u.mobile || "");
+      }
+      close();
+      if (typeof onChange === "function") onChange(id);
+    });
+    document.addEventListener("click", (e) => {
+      if (!root.contains(e.target)) close();
+    });
+  }
+  function fillUserFilterSelects() {
+    bindSearchSelect("tokUser", () => { pageState.tok = 1; renderTokens(); });
+    bindSearchSelect("logUser", () => { pageState.log = 1; if (window._logsLoadedOnce) renderLogs(); });
+    bindSearchSelect("walletUser", () => { pageState.wallet = 1; renderWallet(); });
+    // refresh open lists labels if value set
+    ["tokUser", "logUser", "walletUser"].forEach((p) => {
+      const hidden = $(p + "Filter");
+      const input = $(p + "Search");
+      if (!hidden || !input) return;
+      const id = hidden.value;
+      if (id && allUsers[id]) input.value = (allUsers[id].name || id) + " · " + (allUsers[id].mobile || "");
     });
   }
 

@@ -506,3 +506,136 @@ tr:hover td { background: rgba(16,185,129,.05); }
   width: 0; min-width: 0; padding: 0; overflow: hidden; border: 0;
 }
 .app.sidebar-collapsed .main { width: 100%; }
+
+
+/* ========== Form fields (Settings / Add Retailer) ========== */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 14px;
+}
+.form-grid > div { min-width: 0; }
+.form-grid label,
+.settings-grid .card > label,
+#tab-adduser .card > label,
+#tab-settings .card > label {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+#tab-settings .card > label { margin-top: 12px; }
+#tab-settings .card > label:first-of-type { margin-top: 0; }
+
+.field, .form-grid input, .form-grid select, .form-grid textarea,
+#tab-adduser input, #tab-adduser select, #tab-adduser textarea,
+#tab-settings input, #tab-settings select, #tab-settings textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 11px 13px;
+  border-radius: 11px;
+  border: 1px solid #2d3a52;
+  background: #0a101c;
+  color: #eef2ff;
+  font-size: 14px;
+  font-family: inherit;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+#tab-settings textarea, #tab-adduser textarea {
+  min-height: 72px;
+  resize: vertical;
+  line-height: 1.45;
+}
+.form-grid input:hover, #tab-adduser input:hover, #tab-settings input:hover,
+.form-grid select:hover, #tab-adduser select:hover, #tab-settings select:hover,
+.form-grid textarea:hover, #tab-adduser textarea:hover, #tab-settings textarea:hover {
+  border-color: #3d4f6a;
+  background: #0d1524;
+}
+.form-grid input:focus, #tab-adduser input:focus, #tab-settings input:focus,
+.form-grid select:focus, #tab-adduser select:focus, #tab-settings select:focus,
+.form-grid textarea:focus, #tab-adduser textarea:focus, #tab-settings textarea:focus {
+  outline: none;
+  border-color: #10b981;
+  box-shadow: 0 0 0 3px rgba(16,185,129,.18);
+  background: #0b1220;
+}
+.form-grid input::placeholder,
+#tab-adduser input::placeholder,
+#tab-settings input::placeholder {
+  color: #64748b;
+}
+
+/* Searchable retailer filter */
+.ss {
+  position: relative;
+  min-width: 200px;
+  flex: 1 1 200px;
+  max-width: 320px;
+}
+.ss-input {
+  width: 100%;
+  min-height: 38px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid #2d3a52;
+  background: #0a101c;
+  color: #eef2ff;
+  font-size: 13px;
+  font-family: inherit;
+}
+.ss-input:focus {
+  outline: none;
+  border-color: #10b981;
+  box-shadow: 0 0 0 3px rgba(16,185,129,.15);
+}
+.ss-list {
+  display: none;
+  position: absolute;
+  left: 0; right: 0; top: calc(100% + 4px);
+  max-height: 240px;
+  overflow: auto;
+  z-index: 60;
+  background: #111827;
+  border: 1px solid #2d3a52;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0,0,0,.45);
+  padding: 6px;
+}
+.ss.open .ss-list { display: block; }
+.ss-item {
+  display: block; width: 100%; text-align: left;
+  border: 0; background: transparent; color: #e2e8f0;
+  padding: 9px 10px; border-radius: 8px; cursor: pointer;
+  font-size: 12px; font-family: inherit; font-weight: 600;
+}
+.ss-item:hover, .ss-item.active { background: #1a2336; color: #6ee7b7; }
+.ss-item small { display: block; color: #94a3b8; font-weight: 500; margin-top: 2px; }
+.ss-empty { padding: 12px; color: #94a3b8; font-size: 12px; text-align: center; }
+
+/* Retailer detail modal */
+.ret-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 14px;
+  margin: 12px 0 16px;
+  font-size: 13px;
+}
+.ret-detail-grid .k { color: #94a3b8; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.ret-detail-grid .v { font-weight: 700; color: #eef2ff; word-break: break-word; margin-bottom: 4px; }
+.ret-actions {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  padding-top: 12px; border-top: 1px solid #2d3a52;
+}
+.ret-actions button { flex: 1 1 120px; }
+tr.ret-row { cursor: pointer; }
+tr.ret-row:hover td { background: rgba(16,185,129,.08) !important; }
+
+@media (max-width: 640px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .ret-detail-grid { grid-template-columns: 1fr; }
+  .ss { max-width: none; }
+}

@@ -38,7 +38,7 @@ audio#pendingAudio{display:none}
   <audio id="pendingAudio" src="pending-alert.mp3" preload="auto"></audio>
   <button type="button" id="btnMenu" class="menu-fab">☰</button>
   <aside class="sidebar">
-    <div class="sidebar-brand">🌾 Farmer ID <small>Admin v5.9</small></div>
+    <div class="sidebar-brand">🌾 Farmer ID <small>Admin v5.10</small></div>
     <nav>
       <button class="nav active" data-tab="dashboard">📊 Dashboard</button>
       <button class="nav" data-tab="retailers">👥 Retailers</button>
@@ -179,7 +179,7 @@ audio#pendingAudio{display:none}
         <div class="stat"><div class="stat-n" id="tokTodayAmt">₹0</div><div class="stat-l">Today Amount</div></div>
       </div>
       <div class="toolbar">
-        <select id="tokUserFilter" style="min-width:180px"><option value="">All retailers</option></select>
+        <div class="ss" id="tokUserSS" data-filter="tok"><input type="hidden" id="tokUserFilter" value=""><input class="ss-input" id="tokUserSearch" placeholder="Search retailer…" autocomplete="off"><div class="ss-list" id="tokUserList"></div></div>
         <select id="tokFilter"><option value="">All status</option><option value="pending">Pending</option>
           <option value="temp_approved">Temp</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>
         <label>From <input type="date" id="tokFrom"></label>
@@ -215,7 +215,7 @@ audio#pendingAudio{display:none}
         <label>From <input type="date" id="logFrom"></label>
         <label>To <input type="date" id="logTo"></label>
         <button type="button" class="btn btn-sm btn-primary" id="btnLogGenerate">Generate</button>
-        <select id="logUserFilter" style="min-width:180px"><option value="">All retailers</option></select>
+        <div class="ss" id="logUserSS" data-filter="log"><input type="hidden" id="logUserFilter" value=""><input class="ss-input" id="logUserSearch" placeholder="Search retailer…" autocomplete="off"><div class="ss-list" id="logUserList"></div></div>
         <input type="search" id="logSearch" placeholder="Search name / farmer / place…">
         <select id="logSort"><option value="new">Newest</option><option value="old">Oldest</option></select>
         <select id="logPageSize"><option value="10">10 / page</option><option value="50">50 / page</option><option value="100">100 / page</option><option value="200">200 / page</option><option value="500">500 / page</option><option value="1000">1000 / page</option></select>
