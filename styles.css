@@ -639,3 +639,129 @@ tr.ret-row:hover td { background: rgba(16,185,129,.08) !important; }
   .ret-detail-grid { grid-template-columns: 1fr; }
   .ss { max-width: none; }
 }
+
+
+/* ========== Global field design (all pages + modals) ========== */
+.main input[type="text"],
+.main input[type="search"],
+.main input[type="number"],
+.main input[type="date"],
+.main input[type="email"],
+.main input[type="password"],
+.main input[type="tel"],
+.main input[type="url"],
+.main select,
+.main textarea,
+.modal input[type="text"],
+.modal input[type="search"],
+.modal input[type="number"],
+.modal input[type="date"],
+.modal input[type="email"],
+.modal input[type="password"],
+.modal input[type="tel"],
+.modal select,
+.modal textarea,
+[id^="modal"] input,
+[id^="modal"] select,
+[id^="modal"] textarea,
+.modal-box input,
+.modal-box select,
+.modal-box textarea,
+#actBody input,
+#actBody select,
+#actBody textarea {
+  width: 100%;
+  max-width: 100%;
+  min-height: 42px;
+  padding: 11px 13px !important;
+  border-radius: 11px !important;
+  border: 1px solid #2d3a52 !important;
+  background: #0a101c !important;
+  color: #eef2ff !important;
+  font-size: 14px !important;
+  font-family: inherit !important;
+  box-sizing: border-box;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.main textarea,
+.modal textarea,
+[id^="modal"] textarea,
+.modal-box textarea,
+#actBody textarea {
+  min-height: 80px;
+  resize: vertical;
+  line-height: 1.45;
+}
+.main input:hover,
+.main select:hover,
+.main textarea:hover,
+.modal input:hover,
+.modal select:hover,
+.modal textarea:hover,
+[id^="modal"] input:hover,
+[id^="modal"] select:hover,
+[id^="modal"] textarea:hover {
+  border-color: #3d4f6a !important;
+  background: #0d1524 !important;
+}
+.main input:focus,
+.main select:focus,
+.main textarea:focus,
+.modal input:focus,
+.modal select:focus,
+.modal textarea:focus,
+[id^="modal"] input:focus,
+[id^="modal"] select:focus,
+[id^="modal"] textarea:focus,
+.modal-box input:focus,
+.modal-box select:focus,
+.modal-box textarea:focus,
+#actBody input:focus,
+#actBody select:focus,
+#actBody textarea:focus {
+  outline: none !important;
+  border-color: #10b981 !important;
+  box-shadow: 0 0 0 3px rgba(16,185,129,.18) !important;
+  background: #0b1220 !important;
+}
+.main label,
+.modal label,
+[id^="modal"] label,
+.modal-box label,
+#actBody label {
+  display: block;
+  margin: 12px 0 6px;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: #94a3b8 !important;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.toolbar input,
+.toolbar select,
+.filters input,
+.filters select {
+  width: auto;
+  min-width: 120px;
+  min-height: 38px !important;
+  padding: 8px 12px !important;
+}
+.toolbar input[type="search"],
+.filters input[type="search"] {
+  min-width: 160px;
+  flex: 1 1 160px;
+}
+/* checkbox keep native-ish */
+input[type="checkbox"] {
+  width: 16px !important;
+  height: 16px !important;
+  min-height: 16px !important;
+  padding: 0 !important;
+  accent-color: #10b981;
+}
+.modal-box {
+  max-width: min(560px, 96vw) !important;
+}
+#modalEdit .modal-box {
+  max-width: min(520px, 96vw);
+}

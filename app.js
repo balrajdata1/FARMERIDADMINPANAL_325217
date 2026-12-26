@@ -794,6 +794,23 @@
 
   let _actState = null;
 
+  function triggerRetailerAction(action, id) {
+    if (!action || !id || !allUsers[id]) return;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("data-a", action);
+    b.setAttribute("data-id", id);
+    b.dataset.a = action;
+    b.dataset.id = id;
+    // keep off-DOM but valid for closest
+    const fake = {
+      target: b,
+      preventDefault() {},
+      stopPropagation() {}
+    };
+    try { retailerActions(fake); } catch (err) { console.error(err); alert(err.message || err); }
+  }
+
   async function openRetailerDetail(uid) {
     const u = allUsers[uid];
     if (!u) return;
@@ -831,23 +848,31 @@
         ${(u.status === "temp_approved" || u.status === "pending") ? `<button type="button" class="btn btn-sm btn-primary" data-a="final" data-id="${esc(uid)}">Final Approve</button>` : ""}
         <button type="button" class="btn btn-sm btn-danger" data-a="del" data-id="${esc(uid)}">Delete</button>
       </div>`;
-    await openActionModal("Retailer details", (u.name || "") + " · " + (u.mobile || ""), body, async () => true);
-    // Wire action buttons to same retailerActions logic
-    const box = $("retDetailActions");
-    if (box) {
-      box.onclick = async (e) => {
-        const b = e.target.closest("button[data-a]");
-        if (!b) return;
-        // close detail first so nested modals work
-        closeActionModal(true);
-        setTimeout(() => {
-          const fake = { target: b, preventDefault() {}, stopPropagation() {} };
-          retailerActions(fake);
-        }, 80);
-      };
-    }
-    // Hide OK or make it Close
-    if ($("btnActOk")) $("btnActOk").textContent = "Close";
+    // afterOpen wires buttons BEFORE user closes (await would be too late)
+    openActionModal(
+      "Retailer details",
+      (u.name || "") + " · " + (u.mobile || ""),
+      body,
+      async () => true,
+      () => {
+        if ($("btnActOk")) $("btnActOk").textContent = "Close";
+        if ($("btnActCancel")) $("btnActCancel").style.display = "none";
+        const box = $("retDetailActions");
+        if (!box) return;
+        box.onclick = (e) => {
+          const b = e.target.closest("button[data-a]");
+          if (!b) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const action = b.getAttribute("data-a");
+          const id = b.getAttribute("data-id");
+          closeActionModal(true);
+          if ($("btnActCancel")) $("btnActCancel").style.display = "";
+          if ($("btnActOk")) $("btnActOk").textContent = "OK";
+          setTimeout(() => triggerRetailerAction(action, id), 60);
+        };
+      }
+    );
   }
 
   function openActionModal(title, sub, bodyHtml, onOk, afterOpen) {
