@@ -90,6 +90,7 @@
     const tbody = $("logTable");
     if (!tbody) return;
     const q = (($("logSearch") && $("logSearch").value) || "").toLowerCase().trim();
+    const logUserF = ($("logUserFilter") && $("logUserFilter").value) || "";
     const sort = ($("logSort") && $("logSort").value) || "new";
     const logPs = parseInt(($("logPageSize") && $("logPageSize").value) || PAGE.log, 10) || PAGE.log || 10;
     PAGE.log = logPs;
@@ -98,6 +99,10 @@
       ...(v || {}),
       timestamp: Number((v && (v.timestamp || v.createdAt)) || 0)
     })).filter((x) => x.timestamp || x.userName || x.farmerId || x.name);
+    if (logUserF) {
+      const um = String((allUsers[logUserF] || {}).mobile || "");
+      list = list.filter((x) => String(x.userId || x.uid || "") === logUserF || String(x.mobile || x.cscUserId || "") === um);
+    }
     if (q) {
       list = list.filter((x) => {
         const hay = [
@@ -378,7 +383,8 @@
     $("tempNavBadge").onclick = () => {
       const btn = document.querySelector('.nav[data-tab="tokens"]');
       if (btn) btn.click();
-      setTimeout(() => { if ($("tokFilter")) { $("tokFilter").value = "temp_approved"; renderTokens(); } }, 100);
+      setTimeout(() => { if ($("tokUserFilter")) $("tokUserFilter").onchange = () => { pageState.tok = 1; renderTokens(); };
+  if ($("tokFilter")) { $("tokFilter").value = "temp_approved"; renderTokens(); } }, 100);
     };
   }
   if ($("passNavBadge")) {
@@ -441,7 +447,8 @@
   }
 
   function refreshTab(tab) {
-    if (tab === "dashboard") { try { renderDashboard(); } catch (e) { console.error(e); } }
+    if (tab === "dashboard") { try { try { fillUserFilterSelects(); } catch (e) {}
+    renderDashboard(); } catch (e) { console.error(e); } }
     if (tab === "retailers") { try { renderRetailers(); } catch (e) { console.error(e); } }
     if (tab === "pending") { try { renderPending(); } catch (e) { console.error(e); } }
     if (tab === "tokens") { try { renderTokens(); } catch (e) { console.error(e); } }
@@ -1288,8 +1295,13 @@
     const tokTo = ($("tokTo") && $("tokTo").value) || "";
     const tokPs = parseInt(($("tokPageSize") && $("tokPageSize").value) || PAGE.tok, 10) || PAGE.tok;
     PAGE.tok = tokPs;
+    const tokUserF = ($("tokUserFilter") && $("tokUserFilter").value) || "";
     let list = Object.entries(allTokenReqs || {}).filter(([, r]) => r);
     if (filt) list = list.filter(([, r]) => (r.status || "pending") === filt);
+    if (tokUserF) {
+      const um = String((allUsers[tokUserF] || {}).mobile || "");
+      list = list.filter(([, r]) => String(r.userId || "") === tokUserF || String(r.userMobile || r.mobile || "") === um);
+    }
     if (tokFrom) {
       const fromMs = dayStartMs(tokFrom);
       list = list.filter(([, r]) => (r.createdAt || 0) >= fromMs);
@@ -1446,6 +1458,9 @@
 
 
   function renderWallet() {
+    const wUser = ($("walletUserFilter") && $("walletUserFilter").value) || "";
+    const wq = (($("walletSearch") && $("walletSearch").value) || "").toLowerCase().trim();
+
     try {
       const inc = incomeEntries();
       const earnTotal = inc.reduce((s, x) => s + (Number(x.amount) || 0), 0);
@@ -1455,9 +1470,15 @@
       setText("wNet", "₹" + Math.round(earnTotal - expTotal));
 
       let list = inc.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
+      if (typeof wUser !== "undefined" && wUser) {
+        const um = String((allUsers[wUser] || {}).mobile || "");
+        list = list.filter((x) => String(x.userId || "") === wUser || String(x.note || "").includes(um));
+      }
+      if (typeof wq !== "undefined" && wq) list = list.filter((x) => (String(x.type||"")+" "+String(x.note||"")).toLowerCase().includes(wq));
       const total = list.length;
       const per = PAGE.wallet || 20;
       PAGE.wallet = per;
+      // filters applied above if list built
       renderPager("walletPager", pageState.wallet || 1, total, per, (np) => { pageState.wallet = np; renderWallet(); });
       const pages = Math.max(1, Math.ceil(total / per) || 1);
       pageState.wallet = Math.min(pageState.wallet || 1, pages);
@@ -1505,6 +1526,26 @@
     if (el.tagName === "SELECT" || el.tagName === "INPUT" || el.tagName === "TEXTAREA") el.value = val == null ? "" : String(val);
   }
 
+
+  function fillUserFilterSelects() {
+    const opts = ['<option value="">All retailers</option>'];
+    Object.entries(allUsers || {})
+      .filter(([, u]) => u && u.mobile)
+      .sort((a, b) => String(a[1].name || "").localeCompare(String(b[1].name || "")))
+      .forEach(([id, u]) => {
+        const label = (u.name || id) + " · " + (u.mobile || "");
+        opts.push('<option value="' + esc(id) + '">' + esc(label) + "</option>");
+      });
+    const html = opts.join("");
+    ["tokUserFilter", "logUserFilter", "walletUserFilter"].forEach((sid) => {
+      const el = $(sid);
+      if (!el) return;
+      const prev = el.value;
+      el.innerHTML = html;
+      if (prev) el.value = prev;
+    });
+  }
+
   function fillSettings() {
     try {
       const s = settings || {};
@@ -1533,6 +1574,8 @@
       setv("rzpEn", s.razorpayEnabled ? "1" : "0");
       setv("rzpKey", s.razorpayKeyId || "");
       setv("setManualPay", s.manualPayEnabled === false ? "0" : "1");
+      setv("setRazorpay", s.razorpayEnabled ? "1" : "0");
+      setv("setRazorKey", s.razorpayKeyId || "");
       setv("setMoreEn", s.moreServiceEnabled ? "1" : "0");
       setv("setMoreUrl", s.moreServiceUrl || "");
     } catch (e) {
@@ -2002,20 +2045,32 @@
     toast("Support settings saved");
     await loadAll(true);
   };
-  if ($("btnSaveRates")) $("btnSaveRates").onclick = async () => {
+  if ($("btnSavePay")) $("btnSavePay").onclick = async () => {
     await fbUpdate("settings", {
-      minTokenQty: parseInt(($("setMinTokenQty") && $("setMinTokenQty").value) || "1", 10) || 1,
-        tokenPacks: (($("setTokenPacks") && $("setTokenPacks").value) || "5,10,25,50,100").trim(),
-      rate1: parseFloat(($("rate1") && $("rate1").value) || "20") || 20,
-      rate2: parseFloat(($("rate2") && $("rate2").value) || "15") || 15,
-      rate3: parseFloat(($("rate3") && $("rate3").value) || "10") || 10,
-      razorpayEnabled: $("rzpEn") && $("rzpEn").value === "1",
-      razorpayKeyId: ($("rzpKey") && $("rzpKey").value) || "",
       manualPayEnabled: !($("setManualPay") && $("setManualPay").value === "0"),
+      razorpayEnabled: $("setRazorpay") && $("setRazorpay").value === "1",
+      razorpayKeyId: ($("setRazorKey") && $("setRazorKey").value) || ""
+    });
+    toast("Payment settings saved");
+    await loadAll(true);
+  };
+  if ($("btnSaveMore")) $("btnSaveMore").onclick = async () => {
+    await fbUpdate("settings", {
       moreServiceEnabled: $("setMoreEn") && $("setMoreEn").value === "1",
       moreServiceUrl: ($("setMoreUrl") && $("setMoreUrl").value) || ""
     });
-    toast("Rates / Razorpay saved");
+    toast("More service saved");
+    await loadAll(true);
+  };
+  if ($("btnSaveRates")) $("btnSaveRates").onclick = async () => {
+    await fbUpdate("settings", {
+      tokenCost: parseInt(($("setTokenCost") && $("setTokenCost").value) || "1", 10) || 0,
+      ppoTokenCost: parseInt(($("setPpoTokenCost") && $("setPpoTokenCost").value) || "1", 10) || 0,
+      rationTokenCost: parseInt(($("setRationTokenCost") && $("setRationTokenCost").value) || "1", 10) || 0,
+      minTokenQty: parseInt(($("setMinTokenQty") && $("setMinTokenQty").value) || "1", 10) || 1,
+      tokenPacks: (($("setTokenPacks") && $("setTokenPacks").value) || "5,10,25,50").trim()
+    });
+    toast("Token rates / packs saved");
     await loadAll(true);
   };
   if ($("btnAddExp")) $("btnAddExp").onclick = async () => {
@@ -2057,13 +2112,19 @@
       if (allUsers[uid]) return alert("Exists");
       const tokens = parseInt(($("arTokens") && $("arTokens").value) || "0", 10) || 0;
       const rate = (($("arRate") && $("arRate").value) || "").trim();
-      await fbSet("users/" + uid, {
+      const email = (($("arEmail") && $("arEmail").value) || "").trim().toLowerCase();
+      const payload = {
         name, mobile, password, address: (($("arAddr") && $("arAddr").value) || "").trim(),
         tokens, status: "active", createdAt: Date.now(), approvedAt: Date.now(),
         distributorId: ($("arDist") && $("arDist").value) || null,
         tokenCost: rate === "" ? null : parseInt(rate, 10),
         role: "retailer", totalUsed: 0, generatedFarmerIds: {}, tokenHistory: []
-      });
+      };
+      if (email && email.includes("@")) {
+        payload.email = email;
+        payload.authEmail = email;
+      }
+      await fbSet("users/" + uid, payload);
       toast("Retailer created");
       await loadAll(true);
     };
@@ -2102,6 +2163,7 @@
 
   if ($("btnLogGenerate")) $("btnLogGenerate").onclick = () => loadLogsByDate();
   if ($("logSearch")) $("logSearch").oninput = debounce(() => { pageState.log = 1; if (window._logsLoadedOnce) renderLogs(); }, 350);
+  if ($("logUserFilter")) $("logUserFilter").onchange = () => { pageState.log = 1; if (window._logsLoadedOnce) renderLogs(); };
   if ($("logSort")) $("logSort").onchange = () => { pageState.log = 1; if (window._logsLoadedOnce) renderLogs(); };
   if ($("logPageSize")) $("logPageSize").onchange = () => { pageState.log = 1; if (window._logsLoadedOnce) renderLogs(); };
   if ($("btnExportLogs")) $("btnExportLogs").onclick = () => {
@@ -2228,3 +2290,6 @@
 
 
 })();
+
+  if ($("walletUserFilter")) $("walletUserFilter").onchange = () => { pageState.wallet = 1; renderWallet(); };
+  if ($("walletSearch")) $("walletSearch").oninput = debounce(() => { pageState.wallet = 1; renderWallet(); }, 300);
