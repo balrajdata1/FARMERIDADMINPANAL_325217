@@ -729,12 +729,8 @@
     if (!tbody) return;
     tbody.innerHTML = "";
     if (!list.length) {
-      const wrap = tbody.closest(".table-wrap") || tbody.parentElement;
-      if (wrap && !wrap.querySelector(".empty-state")) {
-        const d = document.createElement("div");
-        d.innerHTML = emptyState("No retailers found", "Search / filter change karein ya naya retailer add karein.", "👥");
-        tbody.parentElement.parentElement.insertBefore(d.firstChild, tbody.parentElement);
-      }
+      tbody.innerHTML = '<tr><td colspan="13" class="muted">No retailers found</td></tr>';
+      try { bindRetCheckboxes(); } catch (e) {}
       return;
     }
     // remove prior empty
@@ -1775,90 +1771,105 @@
 
 
   function selectedRetailerIds() {
-    return Array.from(document.querySelectorAll("#retTable .ret-cb:checked"))
-      .map((c) => c.getAttribute("data-id"))
+    return Array.from(document.querySelectorAll("#retTable input.ret-cb:checked"))
+      .map((c) => c.getAttribute("data-id") || c.dataset.id)
       .filter(Boolean);
   }
   function updateBulkCount() {
     const n = selectedRetailerIds().length;
-    const el = $("bulkCount");
+    const el = document.getElementById("bulkCount");
     if (el) el.textContent = n ? (n + " selected") : "";
   }
   function bindRetCheckboxes() {
-    document.querySelectorAll("#retTable .ret-cb").forEach((cb) => {
-      cb.onchange = updateBulkCount;
-    });
-    const sa = $("retSelectAll");
-    if (sa) {
-      sa.onchange = () => {
-        const on = !!sa.checked;
-        document.querySelectorAll("#retTable .ret-cb").forEach((cb) => { cb.checked = on; });
-        updateBulkCount();
-      };
-    }
+    const sa = document.getElementById("retSelectAll");
+    if (sa) sa.checked = false;
+    updateBulkCount();
   }
-  // Re-bind after each retailers render
-  const _renderRetailersOrig = renderRetailers;
-  // patch end of renderRetailers via post-hook on tbody assignment path
   async function bulkPatch(ids, patch, label) {
-    if (!ids.length) return alert("Pehle retailers select karein");
-    if (!confirm((label || "Update") + " — " + ids.length + " retailers?")) return;
-    let ok = 0;
+    if (!ids.length) {
+      alert("Pehle kam se kam 1 retailer select karein (checkbox).");
+      return;
+    }
+    if (!confirm((label || "Update") + "\\n" + ids.length + " retailers?")) return;
+    let ok = 0, fail = 0;
     for (const id of ids) {
       try {
-        await fbUpdate("users/" + id, typeof patch === "function" ? patch(id, allUsers[id] || {}) : patch);
+        const body = typeof patch === "function" ? patch(id, allUsers[id] || {}) : patch;
+        await fbUpdate("users/" + id, body);
+        if (allUsers[id]) Object.assign(allUsers[id], body);
         ok++;
-      } catch (e) { console.warn(id, e); }
+      } catch (e) {
+        console.warn("bulk fail", id, e);
+        fail++;
+      }
     }
-    toast(ok + " updated");
-    const sa = $("retSelectAll");
+    toast(label + ": " + ok + " ok" + (fail ? (", " + fail + " fail") : ""));
+    const sa = document.getElementById("retSelectAll");
     if (sa) sa.checked = false;
-    await loadAll(true);
+    try { renderRetailers(); } catch (e) {}
+    try { await loadAll(true); } catch (e) {}
   }
-  if ($("btnBulkAutoOn")) $("btnBulkAutoOn").onclick = () => bulkPatch(selectedRetailerIds(), { autoApprovePayments: true }, "Auto Pay ON");
-  if ($("btnBulkAutoOff")) $("btnBulkAutoOff").onclick = () => bulkPatch(selectedRetailerIds(), { autoApprovePayments: false }, "Auto Pay OFF");
-  if ($("btnBulkRefillOn")) $("btnBulkRefillOn").onclick = () => bulkPatch(selectedRetailerIds(), { walletRefillDisabled: false }, "Wallet Refill ON");
-  if ($("btnBulkRefillOff")) $("btnBulkRefillOff").onclick = () => bulkPatch(selectedRetailerIds(), { walletRefillDisabled: true }, "Wallet Refill OFF");
-  if ($("btnBulkBlock")) $("btnBulkBlock").onclick = () => bulkPatch(selectedRetailerIds(), { status: "blocked" }, "Block");
-  if ($("btnBulkUnblock")) $("btnBulkUnblock").onclick = () => bulkPatch(selectedRetailerIds(), { status: "active" }, "Unblock");
-  if ($("btnBulkFinal")) $("btnBulkFinal").onclick = async () => {
-    const ids = selectedRetailerIds();
-    if (!ids.length) return alert("Pehle retailers select karein");
-    if (!confirm("Final approve " + ids.length + " retailers?")) return;
-    const free = parseInt(prompt("Free tokens each (0 ok)?", "0") || "0", 10) || 0;
-    let ok = 0;
-    for (const id of ids) {
-      try {
-        const u = allUsers[id] || {};
-        if (u.status !== "pending" && u.status !== "temp_approved") continue;
-        const tokens = (u.tokens || 0) + free;
-        const hist = Array.isArray(u.tokenHistory) ? u.tokenHistory.slice() : [];
-        if (free > 0) hist.push({ type: "credit", amount: free, reason: "Final approve bonus", timestamp: Date.now(), balanceAfter: tokens });
-        await fbUpdate("users/" + id, {
-          status: "active",
-          approvedAt: Date.now(),
-          tokens,
-          tokenHistory: hist
-        });
-        ok++;
-      } catch (e) { console.warn(id, e); }
-    }
-    toast("Final approved: " + ok);
-    await loadAll(true);
-  };
-  // --- Bulk delete selected retailers ---
-  if ($("btnBulkDelete")) $("btnBulkDelete").onclick = async () => {
-    const ids = selectedRetailerIds();
-    if (!ids.length) return alert("Pehle retailers select karein");
-    if (!confirm("PERMANENT delete " + ids.length + " retailers?")) return;
-    for (const id of ids) {
-      try { await fbSet("users/" + id, null); } catch (e) {}
-    }
-    toast("Deleted " + ids.length);
-    const sa = $("retSelectAll");
-    if (sa) sa.checked = false;
-    await loadAll(true);
-  };
+  // ONE delegated listener — works even after re-render / tab switch
+  if (!window.__retBulkBound) {
+    window.__retBulkBound = true;
+    document.addEventListener("change", (e) => {
+      const t = e.target;
+      if (!t) return;
+      if (t.id === "retSelectAll") {
+        const on = !!t.checked;
+        document.querySelectorAll("#retTable input.ret-cb").forEach((cb) => { cb.checked = on; });
+        updateBulkCount();
+        return;
+      }
+      if (t.classList && t.classList.contains("ret-cb")) updateBulkCount();
+    });
+    document.addEventListener("click", async (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest("[data-bulk]") : null;
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const act = btn.getAttribute("data-bulk");
+      const ids = selectedRetailerIds();
+      if (act === "autoOn") return bulkPatch(ids, { autoApprovePayments: true }, "Auto Pay ON");
+      if (act === "autoOff") return bulkPatch(ids, { autoApprovePayments: false }, "Auto Pay OFF");
+      if (act === "refillOn") return bulkPatch(ids, { walletRefillDisabled: false }, "Refill ON");
+      if (act === "refillOff") return bulkPatch(ids, { walletRefillDisabled: true }, "Refill OFF");
+      if (act === "block") return bulkPatch(ids, { status: "blocked" }, "Block");
+      if (act === "unblock") return bulkPatch(ids, { status: "active" }, "Unblock");
+      if (act === "final") {
+        if (!ids.length) return alert("Pehle select karein");
+        if (!confirm("Final approve " + ids.length + " retailers?")) return;
+        const free = parseInt(prompt("Free tokens each (0 ok)?", "0") || "0", 10) || 0;
+        let ok = 0;
+        for (const id of ids) {
+          try {
+            const u = allUsers[id] || {};
+            if (u.status !== "pending" && u.status !== "temp_approved") continue;
+            const tokens = (u.tokens || 0) + free;
+            const hist = Array.isArray(u.tokenHistory) ? u.tokenHistory.slice() : [];
+            if (free > 0) hist.push({ type: "credit", amount: free, reason: "Final approve bonus", timestamp: Date.now(), balanceAfter: tokens });
+            const body = { status: "active", approvedAt: Date.now(), tokens, tokenHistory: hist, awaitingFinalApprove: false };
+            await fbUpdate("users/" + id, body);
+            Object.assign(u, body);
+            ok++;
+          } catch (err) { console.warn(err); }
+        }
+        toast("Final approved: " + ok);
+        await loadAll(true);
+        return;
+      }
+      if (act === "delete") {
+        if (!ids.length) return alert("Pehle select karein");
+        if (!confirm("PERMANENT delete " + ids.length + " retailers?")) return;
+        for (const id of ids) {
+          try { await fbSet("users/" + id, null); delete allUsers[id]; } catch (err) {}
+        }
+        toast("Deleted " + ids.length);
+        await loadAll(true);
+      }
+    });
+  }
+
 
   // --- Retailer CSV template + import ---
   if ($("btnRetTemplate")) $("btnRetTemplate").onclick = () => {

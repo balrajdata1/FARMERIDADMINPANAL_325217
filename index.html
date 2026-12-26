@@ -3,45 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Farmer ID Pro — Admin</title>
+<title>Farmer ID Pro — Admin Console</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
-.menu-fab{display:none;position:fixed;top:12px;left:12px;z-index:900;width:42px;height:42px;border-radius:10px;border:0;background:#10b981;color:#042f1a;font-size:20px;font-weight:700;cursor:pointer}
-.row-zero{background:rgba(59,130,246,.22)!important}
-.row-zero td{color:#bfdbfe}
-.row-never{background:rgba(239,68,68,.18)!important}
-.row-never td{color:#fecaca}
-.dd{position:relative;display:inline-block}
-.dd-btn{width:36px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;font-weight:700}
-.dd-menu{display:none;position:absolute;right:0;top:100%;min-width:190px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;z-index:50;box-shadow:0 12px 30px rgba(0,0,0,.4)}
-.dd.open .dd-menu{display:block}
-.dd-menu button{display:block;width:100%;text-align:left;background:transparent;border:0;color:var(--text);padding:8px 10px;border-radius:6px;cursor:pointer;font-size:12px;font-family:inherit}
-.dd-menu button:hover{background:var(--card)}
-.pager{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0;font-size:12px;color:var(--muted)}
-.pager button{padding:6px 12px}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
-.modal.hidden{display:none!important}
-.modal-box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;width:100%;max-width:480px;max-height:85vh;overflow:auto}
-.modal-box label{display:block;margin:8px 0 4px;font-size:12px;color:var(--muted)}
-.modal-box input,.modal-box select,textarea{width:100%;box-sizing:border-box}
-.modal-box h3{margin:0 0 8px;font-size:16px}
-#modalAction .modal-box{max-width:560px;max-height:min(88vh,760px);overflow:auto;-webkit-overflow-scrolling:touch}
-#modalAction .act-list{max-height:220px}
-.app.sidebar-collapsed .sidebar{width:0;min-width:0;padding:0;overflow:hidden;border:0}
-.app.sidebar-collapsed .main{margin-left:0;width:100%}
-#btnSideToggle{margin-right:8px}
+/* page-specific only — main design in styles.css */
 #pendingNavBadge{font-weight:700}
 audio#pendingAudio{display:none}
-@media(max-width:800px){
-  .menu-fab{display:flex;align-items:center;justify-content:center}
-  .sidebar{position:fixed;left:0;top:0;bottom:0;z-index:800;transform:translateX(-105%);transition:.2s;width:min(280px,86vw)}
-  .app.sidebar-open .sidebar{transform:translateX(0)}
-  .main{padding:56px 12px 32px}
-  .stats{grid-template-columns:repeat(2,1fr)}
-  .topbar h2{font-size:16px;margin-left:40px}
-}
 </style>
 </head>
 <body>
@@ -62,7 +31,7 @@ audio#pendingAudio{display:none}
   <audio id="pendingAudio" src="pending-alert.mp3" preload="auto"></audio>
   <button type="button" id="btnMenu" class="menu-fab">☰</button>
   <aside class="sidebar">
-    <div class="sidebar-brand">🌾 Farmer ID <small>Admin v5.6.1</small></div>
+    <div class="sidebar-brand">🌾 Farmer ID <small>Admin v5.8</small></div>
     <nav>
       <button class="nav active" data-tab="dashboard">📊 Dashboard</button>
       <button class="nav" data-tab="retailers">👥 Retailers</button>
@@ -95,6 +64,13 @@ audio#pendingAudio{display:none}
     </header>
 
     <section id="tab-dashboard" class="tab">
+      <div class="card" style="margin-bottom:14px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <div>
+          <div style="font-size:15px;font-weight:800">Overview</div>
+          <div class="muted" style="font-size:12px">Sales · tokens · pending at a glance</div>
+        </div>
+        <button class="btn btn-sm btn-primary" type="button" onclick="document.getElementById('btnRefresh')?.click()">↻ Refresh data</button>
+      </div>
       <div class="stats">
         <div class="stat"><div class="stat-n" id="sToday">₹0</div><div class="stat-l">Today Sale</div></div>
         <div class="stat"><div class="stat-n" id="sMonth">₹0</div><div class="stat-l">This Month</div></div>
@@ -154,16 +130,18 @@ audio#pendingAudio{display:none}
         <button class="btn btn-sm" id="btnExportRet">Export</button>
       </div>
       <div class="toolbar" id="bulkBar">
-        <label style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" id="retSelectAll"> Select all (page)</label>
-        <button class="btn btn-sm" id="btnBulkAutoOn">Auto Pay ON</button>
-        <button class="btn btn-sm" id="btnBulkAutoOff">Auto Pay OFF</button>
-        <button class="btn btn-sm" id="btnBulkRefillOn">Refill ON</button>
-        <button class="btn btn-sm" id="btnBulkRefillOff">Refill OFF</button>
-        <button class="btn btn-sm" id="btnBulkBlock">Block</button>
-        <button class="btn btn-sm btn-primary" id="btnBulkUnblock">Unblock</button>
-        <button class="btn btn-sm btn-primary" id="btnBulkFinal">Final Approve selected</button>
-        <button class="btn btn-sm btn-danger" id="btnBulkDelete">Delete selected</button>
-        <span class="muted" id="bulkCount" style="font-size:12px"></span>
+        <div class="bulk-bar" id="retailerBulkBar">
+          <label class="bulk-select"><input type="checkbox" id="retSelectAll"> Select page</label>
+          <button type="button" class="btn btn-sm" data-bulk="autoOn" id="btnBulkAutoOn">Auto Pay ON</button>
+          <button type="button" class="btn btn-sm" data-bulk="autoOff" id="btnBulkAutoOff">Auto Pay OFF</button>
+          <button type="button" class="btn btn-sm" data-bulk="refillOn" id="btnBulkRefillOn">Refill ON</button>
+          <button type="button" class="btn btn-sm" data-bulk="refillOff" id="btnBulkRefillOff">Refill OFF</button>
+          <button type="button" class="btn btn-sm" data-bulk="block" id="btnBulkBlock">Block</button>
+          <button type="button" class="btn btn-sm btn-primary" data-bulk="unblock" id="btnBulkUnblock">Unblock</button>
+          <button type="button" class="btn btn-sm btn-primary" data-bulk="final" id="btnBulkFinal">Final Approve</button>
+          <button type="button" class="btn btn-sm btn-danger" data-bulk="delete" id="btnBulkDelete">Delete</button>
+          <span class="bulk-count" id="bulkCount"></span>
+        </div>
       </div>
       <div class="toolbar">
         <button type="button" class="btn btn-sm" id="btnRetTemplate">Download Excel template</button>
